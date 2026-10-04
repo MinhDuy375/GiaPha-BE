@@ -127,7 +127,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:5173",
                 "http://localhost:5174",
                 "https://giapha-fe.onrender.com",
-                "capacitor://localhost"
+                "capacitor://localhost",
+                "http://localhost:3000"
             )
             .AllowAnyMethod()
             .AllowAnyHeader()
