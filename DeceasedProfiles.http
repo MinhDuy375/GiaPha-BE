@@ -1,0 +1,116 @@
+@baseUrl = http://localhost:5082
+@accessToken = replace-with-family-tree-access-token
+@profileId = 11111111-1111-1111-1111-111111111111
+@memberId = 22222222-2222-2222-2222-222222222222
+@imageId = 33333333-3333-3333-3333-333333333333
+
+### List active deceased profiles
+GET {{baseUrl}}/api/deceased-profiles
+Authorization: Bearer {{accessToken}}
+
+### List members available to attach to a deceased profile
+GET {{baseUrl}}/api/deceased-profiles/available-members
+Authorization: Bearer {{accessToken}}
+
+### List family members for optional relationship selection
+GET {{baseUrl}}/api/deceased-profiles/family-members
+Authorization: Bearer {{accessToken}}
+
+### Read profile details and attached photos
+GET {{baseUrl}}/api/deceased-profiles/{{profileId}}
+Authorization: Bearer {{accessToken}}
+
+### Create a profile for an existing member
+POST {{baseUrl}}/api/deceased-profiles
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "memberId": "{{memberId}}",
+  "member": {
+    "fullName": "Nguyễn Văn An",
+    "gender": 0,
+    "generationLevel": 3,
+    "birthDateSolar": "1940-04-12",
+    "deathDateSolar": "2010-08-19"
+  },
+  "graveType": "GRAVE001",
+  "graveStatus": "STATUS001",
+  "cemeteryName": "Nghĩa trang gia đình",
+  "latitude": 21.0285,
+  "longitude": 105.8542
+}
+
+### Create a new deceased member and profile
+POST {{baseUrl}}/api/deceased-profiles
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "newMember": {
+    "fullName": "Nguyễn Văn Bình",
+    "gender": 0,
+    "generationLevel": 4,
+    "birthDateSolar": "1945-02-01",
+    "deathDateSolar": "2015-03-10",
+    "fatherId": "{{memberId}}"
+  },
+  "graveType": "GRAVE001",
+  "cemeteryName": "Nghĩa trang gia đình"
+}
+
+### Update member and grave details
+PUT {{baseUrl}}/api/deceased-profiles/{{profileId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "member": {
+    "fullName": "Nguyễn Văn An",
+    "gender": 0,
+    "generationLevel": 3,
+    "deathDateSolar": "2010-08-19"
+  },
+  "posthumousTitle": "Hiển khảo",
+  "intermentDate": "2010-08-22",
+  "graveType": "GRAVE001",
+  "graveStatus": "STATUS002",
+  "latitude": 21.0285,
+  "longitude": 105.8542
+}
+
+### Upload a grave photo
+POST {{baseUrl}}/api/deceased-profiles/{{profileId}}/images
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=deceasedBoundary
+
+--deceasedBoundary
+Content-Disposition: form-data; name="caption"
+
+Ảnh tổng thể khu mộ
+--deceasedBoundary
+Content-Disposition: form-data; name="file"; filename="grave.jpg"
+Content-Type: image/jpeg
+
+< ./test-assets/grave.jpg
+--deceasedBoundary--
+
+### Delete an attached photo
+DELETE {{baseUrl}}/api/deceased-profiles/{{profileId}}/images/{{imageId}}
+Authorization: Bearer {{accessToken}}
+
+### Upload or replace the member portrait
+POST {{baseUrl}}/api/deceased-profiles/{{profileId}}/avatar
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=avatarBoundary
+
+--avatarBoundary
+Content-Disposition: form-data; name="file"; filename="portrait.jpg"
+Content-Type: image/jpeg
+
+< ./test-assets/portrait.jpg
+--avatarBoundary--
+
+### Soft-delete the grave profile without removing the member
+DELETE {{baseUrl}}/api/deceased-profiles/{{profileId}}
+Authorization: Bearer {{accessToken}}

@@ -28,6 +28,7 @@ public class TokenService : ITokenService
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new("token_type", "user")
         };
+        AddSystemRoleClaim(user, claims);
         return BuildToken(claims, GetAccessExpireMinutes());
     }
 
@@ -48,7 +49,14 @@ public class TokenService : ITokenService
         foreach (var perm in permissions)
             claims.Add(new Claim("permissions", perm));
 
+        AddSystemRoleClaim(user, claims);
         return BuildToken(claims, GetAccessExpireMinutes());
+    }
+
+    private static void AddSystemRoleClaim(User user, ICollection<Claim> claims)
+    {
+        if (!string.IsNullOrWhiteSpace(user.SystemRole))
+            claims.Add(new Claim("system_role", user.SystemRole));
     }
 
     // ── RefreshToken: 64 bytes ngẫu nhiên ────────────────────────────────

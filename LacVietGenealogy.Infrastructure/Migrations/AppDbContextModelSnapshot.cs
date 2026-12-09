@@ -22,14 +22,578 @@ namespace LacVietGenealogy.Infrastructure.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.AncestralHall", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Distinction")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid?>("ManagerMemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ManagerName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("MapUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.HasIndex("ManagerMemberId");
+
+                    b.ToTable("AncestralHalls");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.AncestralHallHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AncestralHallId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FundingSource")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("ResponsiblePerson")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("WorkDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AncestralHallId", "Year");
+
+                    b.ToTable("AncestralHallHistories");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ChatConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ChatConversations");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("TokensUsed")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.ToTable("ChatMessages");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ContributionCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<long?>("AmountPerUnit")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("BranchRootMemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FundId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchRootMemberId");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.HasIndex("FundId");
+
+                    b.ToTable("finance_campaigns", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ContributionPledge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("ExpectedAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<long>("PaidAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("CampaignId", "MemberId")
+                        .IsUnique();
+
+                    b.ToTable("finance_pledges", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("BranchRootMemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<Guid?>("FamilyEventId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("GroupKind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastMessageAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("LastMessageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("LastSeq")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<int>("PostingMode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UniqueKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchRootMemberId");
+
+                    b.HasIndex("FamilyEventId");
+
+                    b.HasIndex("FamilyTreeId", "LastMessageAt");
+
+                    b.HasIndex("FamilyTreeId", "UniqueKey")
+                        .IsUnique();
+
+                    b.ToTable("msg_conversations", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ConversationParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsMuted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("LastReadSeq")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("LeftAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ConversationId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("FamilyTreeId", "UserId");
+
+                    b.ToTable("msg_participants", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.DeceasedProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("CemeteryArea")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("CemeteryName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FinalWish")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("GraveNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("GraveStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("GraveType")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<decimal?>("HeightMeters")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("IncenseContactName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("IncenseContactPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime?>("IntermentDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal?>("LengthMeters")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("LocationName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<string>("LotName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Material")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Obituary")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Orientation")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("PosthumousTitle")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ReintermentDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RowName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal?>("WidthMeters")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .IsUnique();
+
+                    b.HasIndex("FamilyTreeId", "DeletedAt");
+
+                    b.ToTable("deceased_profiles", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("StoredFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.ToTable("FamilyDocuments");
+                });
+
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<int>("CalendarType")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("EventDate")
                         .HasColumnType("datetime(6)");
@@ -41,11 +605,30 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Property<Guid>("FamilyTreeId")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("IsLunarLeapMonth")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<bool>("IsRecurringYearly")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int?>("LunarDay")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LunarMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("LunarYear")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("MemberId")
                         .HasColumnType("char(36)");
+
+                    b.Property<int>("RecurrenceType")
+                        .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -60,7 +643,58 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.ToTable("FamilyEvents");
                 });
 
-            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyTree", b =>
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId", "SortOrder");
+
+                    b.ToTable("FamilyHistoryEntries");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyHistoryImage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -69,8 +703,59 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId", "SortOrder");
+
+                    b.ToTable("FamilyHistoryImages");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyTree", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeathAnniversary")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
+
+                    b.Property<string>("Ethnicity")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("GenealogyFounder")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("JoinCode")
                         .HasColumnType("longtext");
@@ -79,8 +764,15 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Origin")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("TreeDisplaySettingsJson")
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -127,10 +819,383 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.ToTable("FamilyTreeMemberships");
                 });
 
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionId");
+
+                    b.ToTable("finance_attachments", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialCodeSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId", "Prefix", "Year")
+                        .IsUnique();
+
+                    b.ToTable("finance_code_sequences", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialPeriodClose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("BalanceSnapshot")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CloseDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("ClosedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ClosedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsReopened")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("ReopenReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime?>("ReopenedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ReopenedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("ReopenedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId", "CloseDate");
+
+                    b.ToTable("finance_period_closes", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("AdjustsTransactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("AncestralHallId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CancelledByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("CounterpartyAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("CounterpartyName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("DeceasedProfileId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<Guid?>("FamilyEventId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FundId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsAdjustment")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("LunarDate")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid?>("MemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PledgeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdjustsTransactionId");
+
+                    b.HasIndex("AncestralHallId");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("DeceasedProfileId");
+
+                    b.HasIndex("FamilyEventId");
+
+                    b.HasIndex("FundId");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("PledgeId");
+
+                    b.HasIndex("FamilyTreeId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("FamilyTreeId", "FundId", "TransactionDate");
+
+                    b.HasIndex("FamilyTreeId", "Type", "Status");
+
+                    b.ToTable("finance_transactions", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Fund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<long?>("ApprovalThreshold")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("CurrentBalance")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<long>("OpeningBalance")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.ToTable("finance_funds", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.GalleryAlbum", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyTreeId");
+
+                    b.ToTable("GalleryAlbums");
+                });
+
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.GalleryImage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("AlbumId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("AncestralHallId")
                         .HasColumnType("char(36)");
 
                     b.Property<string>("Caption")
@@ -161,6 +1226,10 @@ namespace LacVietGenealogy.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AlbumId");
+
+                    b.HasIndex("AncestralHallId");
+
                     b.HasIndex("EventId");
 
                     b.HasIndex("FamilyTreeId");
@@ -168,6 +1237,68 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.HasIndex("MemberId");
 
                     b.ToTable("GalleryImages");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MasterData", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint unsigned")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<ulong>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DataDescription")
+                        .HasMaxLength(191)
+                        .HasColumnType("varchar(191)")
+                        .HasColumnName("DataDescription");
+
+                    b.Property<string>("DataKey")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("DataKey");
+
+                    b.Property<string>("DataValue")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("DataValue");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("Name");
+
+                    b.Property<string>("TypeName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("TypeName");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DataKey", "DataValue");
+
+                    b.HasIndex("DataKey", "TypeName");
+
+                    b.ToTable("master_data", (string)null);
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.Member", b =>
@@ -209,6 +1340,9 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Property<string>("CourtesyName")
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("CurrentResidence")
                         .HasColumnType("longtext");
 
@@ -233,6 +1367,10 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Property<int?>("DeathMonth")
                         .HasColumnType("int");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<Guid>("FamilyTreeId")
                         .HasColumnType("char(36)");
 
@@ -246,11 +1384,22 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Property<int>("GenerationLevel")
                         .HasColumnType("int");
 
+                    b.Property<string>("Hometown")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
                     b.Property<bool>("IsAlive")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<bool>("IsInLaw")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsInfoVerified")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Note")
                         .HasColumnType("longtext");
@@ -272,6 +1421,273 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.HasIndex("FamilyTreeId");
 
                     b.ToTable("Members");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MemberCareer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Organization")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasDefaultValue("work");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("FamilyTreeId", "MemberId");
+
+                    b.ToTable("MemberCareers");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MemberSocialLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("FamilyTreeId", "MemberId");
+
+                    b.ToTable("MemberSocialLinks");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ClientMessageId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Content")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsImportant")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("PinnedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("RecalledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("RemovedByUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("ReplyToMessageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("SenderUserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("Seq")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplyToMessageId");
+
+                    b.HasIndex("ConversationId", "PinnedAt");
+
+                    b.HasIndex("ConversationId", "Seq")
+                        .IsUnique();
+
+                    b.HasIndex("SenderUserId", "ClientMessageId");
+
+                    b.ToTable("msg_messages", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MessageAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("msg_attachments", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MessageHiddenForUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("msg_hidden_for_users", (string)null);
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Body")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FamilyTreeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("FamilyTreeId", "UserId", "ReadAt");
+
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.ParentChildRelationship", b =>
@@ -454,9 +1870,17 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ModuleId");
+
+                    b.HasIndex("ParentId");
 
                     b.ToTable("SystemMenus");
                 });
@@ -490,7 +1914,8 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .HasColumnType("char(36)");
 
                     b.Property<string>("AvatarUrl")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -503,6 +1928,9 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<int?>("Gender")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
@@ -513,6 +1941,18 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("SystemRole")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("ThemePreference")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -520,6 +1960,163 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.AncestralHall", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "ManagerMember")
+                        .WithMany()
+                        .HasForeignKey("ManagerMemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ManagerMember");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.AncestralHallHistory", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.AncestralHall", "AncestralHall")
+                        .WithMany("Histories")
+                        .HasForeignKey("AncestralHallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AncestralHall");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ChatConversation", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", "FamilyTree")
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyTree");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ChatMessage", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.ChatConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ContributionCampaign", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "BranchRootMember")
+                        .WithMany()
+                        .HasForeignKey("BranchRootMemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Fund", "Fund")
+                        .WithMany()
+                        .HasForeignKey("FundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BranchRootMember");
+
+                    b.Navigation("Fund");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ContributionPledge", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.ContributionCampaign", "Campaign")
+                        .WithMany("Pledges")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Conversation", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("BranchRootMemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyEvent", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyEventId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ConversationParticipant", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Conversation", "Conversation")
+                        .WithMany("Participants")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.DeceasedProfile", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "Member")
+                        .WithOne()
+                        .HasForeignKey("LacVietGenealogy.Core.Entities.DeceasedProfile", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyDocument", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyEvent", b =>
@@ -538,6 +2135,26 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Navigation("FamilyTree");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyHistoryEntry", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyHistoryImage", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyHistoryEntry", "Entry")
+                        .WithMany("Images")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyTree", b =>
@@ -585,8 +2202,133 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialAttachment", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FinancialTransaction", "Transaction")
+                        .WithMany("Attachments")
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialCodeSequence", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialPeriodClose", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialTransaction", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FinancialTransaction", "AdjustsTransaction")
+                        .WithMany()
+                        .HasForeignKey("AdjustsTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.AncestralHall", "AncestralHall")
+                        .WithMany()
+                        .HasForeignKey("AncestralHallId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.ContributionCampaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.DeceasedProfile", "DeceasedProfile")
+                        .WithMany()
+                        .HasForeignKey("DeceasedProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyEvent", "FamilyEvent")
+                        .WithMany()
+                        .HasForeignKey("FamilyEventId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Fund", "Fund")
+                        .WithMany()
+                        .HasForeignKey("FundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.ContributionPledge", "Pledge")
+                        .WithMany()
+                        .HasForeignKey("PledgeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AdjustsTransaction");
+
+                    b.Navigation("AncestralHall");
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("DeceasedProfile");
+
+                    b.Navigation("FamilyEvent");
+
+                    b.Navigation("Fund");
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Pledge");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Fund", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.GalleryAlbum", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", "FamilyTree")
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyTree");
+                });
+
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.GalleryImage", b =>
                 {
+                    b.HasOne("LacVietGenealogy.Core.Entities.GalleryAlbum", "Album")
+                        .WithMany("Images")
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.AncestralHall", "AncestralHall")
+                        .WithMany()
+                        .HasForeignKey("AncestralHallId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("LacVietGenealogy.Core.Entities.FamilyEvent", "Event")
                         .WithMany()
                         .HasForeignKey("EventId")
@@ -602,6 +2344,10 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Album");
+
+                    b.Navigation("AncestralHall");
 
                     b.Navigation("Event");
 
@@ -619,6 +2365,90 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("FamilyTree");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MemberCareer", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MemberSocialLink", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Message", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Conversation", "Conversation")
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.Message", "ReplyToMessage")
+                        .WithMany()
+                        .HasForeignKey("ReplyToMessageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("ReplyToMessage");
+
+                    b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MessageAttachment", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Message", "Message")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.MessageHiddenForUser", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.Message", "Message")
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Notification", b =>
+                {
+                    b.HasOne("LacVietGenealogy.Core.Entities.FamilyTree", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyTreeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LacVietGenealogy.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.ParentChildRelationship", b =>
@@ -735,12 +2565,54 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("LacVietGenealogy.Core.Entities.SystemMenu", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Module");
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.AncestralHall", b =>
+                {
+                    b.Navigation("Histories");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ChatConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.ContributionCampaign", b =>
+                {
+                    b.Navigation("Pledges");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Conversation", b =>
+                {
+                    b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyHistoryEntry", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.FamilyTree", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.FinancialTransaction", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.GalleryAlbum", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.Member", b =>
@@ -752,6 +2624,11 @@ namespace LacVietGenealogy.Infrastructure.Migrations
                     b.Navigation("ParentEdges");
 
                     b.Navigation("WifeEdges");
+                });
+
+            modelBuilder.Entity("LacVietGenealogy.Core.Entities.Message", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.Permission", b =>
@@ -768,6 +2645,8 @@ namespace LacVietGenealogy.Infrastructure.Migrations
 
             modelBuilder.Entity("LacVietGenealogy.Core.Entities.SystemMenu", b =>
                 {
+                    b.Navigation("Children");
+
                     b.Navigation("Permissions");
                 });
 

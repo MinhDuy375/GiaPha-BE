@@ -28,7 +28,7 @@ namespace LacVietGenealogy.API.Services
             public string FullName { get; set; } = "";
             public int Gender { get; set; } // 0=male, 1=female
             public int? BirthYear { get; set; }
-            public int GenerationLevel { get; set; }
+            public int? BirthOrder { get; set; }
         }
 
         public static KinshipResult Calculate(
@@ -38,88 +38,87 @@ namespace LacVietGenealogy.API.Services
             List<ParentChildRelationship> parentChildRels,
             List<SpouseRelationship> spouseRels)
         {
-            if (fromId == toId)
-                return new KinshipResult
-                {
-                    ACallsB = "Chính mình",
-                    BCallsA = "Chính mình",
-                    Description = "Cùng một người"
-                };
-
-            // Kiểm tra quan hệ vợ chồng trực tiếp
-            var isSpouse = spouseRels.Any(s =>
-                (s.HusbandId == fromId && s.WifeId == toId) ||
-                (s.HusbandId == toId && s.WifeId == fromId));
-
-            if (isSpouse)
-            {
-                var fromMember = members.FirstOrDefault(m => m.Id == fromId);
-                if (fromMember?.Gender == 0) // Nam gọi vợ
-                    return new KinshipResult { ACallsB = "Vợ", BCallsA = "Chồng", Description = "Quan hệ vợ chồng", Distance = 1, PathLabels = new() { "Hai người là vợ chồng" } };
-                else
-                    return new KinshipResult { ACallsB = "Chồng", BCallsA = "Vợ", Description = "Quan hệ vợ chồng", Distance = 1, PathLabels = new() { "Hai người là vợ chồng" } };
-            }
-
-            // Xây dựng map thành viên
             var personMap = members.ToDictionary(m => m.Id, m => new PersonNode
             {
                 Id = m.Id,
                 FullName = m.FullName,
                 Gender = m.Gender,
                 BirthYear = m.BirthDateSolar?.Year,
-                GenerationLevel = m.GenerationLevel
+                BirthOrder = m.BirthOrder
             });
 
-            // Xây dựng map cha-mẹ: childId -> list of parentIds
-            var parentsOf = new Dictionary<Guid, List<Guid>>();
-            // Xây dựng map con cái: parentId -> list of childIds
-            var childrenOf = new Dictionary<Guid, List<Guid>>();
-
-            foreach (var rel in parentChildRels)
+            if (!personMap.TryGetValue(fromId, out var personA) || !personMap.TryGetValue(toId, out var personB))
             {
-                if (!parentsOf.ContainsKey(rel.ChildId)) parentsOf[rel.ChildId] = new();
-                parentsOf[rel.ChildId].Add(rel.ParentId);
-
-                if (!childrenOf.ContainsKey(rel.ParentId)) childrenOf[rel.ParentId] = new();
-                childrenOf[rel.ParentId].Add(rel.ChildId);
-            }
-
-            // BFS để tìm LCA (Lowest Common Ancestor)
-            // pathFromA: bản đồ mỗi ancestor -> đường đi từ fromId lên
-            var pathFromA = FindAncestors(fromId, parentsOf);
-            var pathFromB = FindAncestors(toId, parentsOf);
-
-            // Tìm LCA là ancestor chung gần nhất
-            Guid? lca = null;
-            int depthA = 0, depthB = 0;
-            List<Guid> pathAToLca = new(), pathBToLca = new();
-
-            foreach (var (ancestor, pathA) in pathFromA.OrderBy(p => p.Value.Count))
-            {
-                if (pathFromB.TryGetValue(ancestor, out var pathB))
-                {
-                    lca = ancestor;
-                    depthA = pathA.Count;
-                    depthB = pathB.Count;
-                    pathAToLca = pathA;
-                    pathBToLca = pathB;
-                    break;
-                }
-            }
-
-            if (lca == null)
-                return new KinshipResult { ACallsB = "Họ hàng xa", BCallsA = "Họ hàng xa", Description = "Không tìm thấy mối quan hệ", Distance = 0 };
-
-            var personA = personMap.TryGetValue(fromId, out var pA) ? pA : null;
-            var personB = personMap.TryGetValue(toId, out var pB) ? pB : null;
-
-            if (personA == null || personB == null)
                 return new KinshipResult
                 {
                     ACallsB = "Không rõ",
                     BCallsA = "Không rõ",
                     Description = "Không tìm thấy thành viên"
                 };
+            }
+
+            if (fromId == toId)
+                return new KinshipResult
+                {
+                    ACallsB = "Chính mình",
+                    BCallsA = "Chính mình",
+                    Description = "Cùng một người",
+                    PathLabels = new() { personA.FullName }
+                };
+
+            var isSpouse = spouseRels.Any(s =>
+                (s.HusbandId == fromId && s.WifeId == toId) ||
+                (s.HusbandId == toId && s.WifeId == fromId));
+
+            if (isSpouse)
+            {
+                return new KinshipResult
+                {
+                    ACallsB = GetSpouseTerm(personB.Gender),
+                    BCallsA = GetSpouseTerm(personA.Gender),
+                    Description = "Quan hệ vợ chồng",
+                    Distance = 1,
+                    PathLabels = new() { personA.FullName, "là vợ/chồng của", personB.FullName }
+                };
+            }
+
+            var parentsOf = new Dictionary<Guid, List<Guid>>();
+
+            foreach (var rel in parentChildRels)
+            {
+                if (!parentsOf.ContainsKey(rel.ChildId)) parentsOf[rel.ChildId] = new();
+                parentsOf[rel.ChildId].Add(rel.ParentId);
+            }
+
+            var pathFromA = FindAncestors(fromId, parentsOf, personMap);
+            var pathFromB = FindAncestors(toId, parentsOf, personMap);
+
+            Guid? lca = null;
+            int depthA = 0, depthB = 0;
+            List<Guid> pathAToLca = new(), pathBToLca = new();
+
+            foreach (var (ancestor, pathA) in pathFromA
+                         .Where(pair => pathFromB.ContainsKey(pair.Key))
+                         .OrderBy(pair => pair.Value.Count + pathFromB[pair.Key].Count)
+                         .ThenBy(pair => GetSideRank(pair.Value, personMap))
+                         .ThenBy(pair => GetSideRank(pathFromB[pair.Key], personMap))
+                         .ThenBy(pair => pair.Key))
+            {
+                lca = ancestor;
+                depthA = pathA.Count;
+                depthB = pathFromB[ancestor].Count;
+                pathAToLca = pathA;
+                pathBToLca = pathFromB[ancestor];
+                break;
+            }
+
+            if (lca.HasValue)
+            {
+                var bloodResult = ResolveKinship(
+                    depthA, depthB, personA, personB, pathAToLca, pathBToLca, parentsOf, personMap);
+                bloodResult.PathLabels = BuildPathLabels(fromId, toId, pathAToLca, pathBToLca, personMap);
+                return bloodResult;
+            }
 
             var spousesOfA = spouseRels
                 .Where(rel => rel.HusbandId == fromId || rel.WifeId == fromId)
@@ -128,17 +127,18 @@ namespace LacVietGenealogy.API.Services
                 .ToList();
             foreach (var spouseId in spousesOfA.Where(id => id != toId))
             {
+                if (!personMap.TryGetValue(spouseId, out var intermediary)) continue;
                 var bloodResult = Calculate(spouseId, toId, members, parentChildRels, new List<SpouseRelationship>());
                 if (IsResolvedBloodResult(bloodResult))
                 {
                     return new KinshipResult
                     {
-                        ACallsB = AddSpouseSuffix(bloodResult.ACallsB, personA.Gender),
-                        BCallsA = ToInLawTerm(bloodResult.BCallsA, personA.Gender),
-                        Description = $"Thông qua hôn nhân của {personMap[spouseId].FullName}",
+                        ACallsB = AddSpouseSuffix(bloodResult.ACallsB, intermediary.Gender),
+                        BCallsA = ToInLawTerm(bloodResult.BCallsA, personA.Gender, intermediary.Gender),
+                        Description = $"Thông qua hôn nhân với {intermediary.FullName}",
                         Distance = bloodResult.Distance + 1,
-                        PathLabels = new List<string> { $"{personA.FullName} là {(personA.Gender == 0 ? "chồng" : "vợ")} của {personMap[spouseId].FullName}" }
-                            .Concat(bloodResult.PathLabels)
+                        PathLabels = new List<string> { personA.FullName, $"là vợ/chồng của {intermediary.FullName}" }
+                            .Concat(bloodResult.PathLabels.Skip(1))
                             .ToList()
                     };
                 }
@@ -151,51 +151,97 @@ namespace LacVietGenealogy.API.Services
                 .ToList();
             foreach (var spouseId in spousesOfB.Where(id => id != fromId))
             {
+                if (!personMap.TryGetValue(spouseId, out var intermediary)) continue;
                 var bloodResult = Calculate(fromId, spouseId, members, parentChildRels, new List<SpouseRelationship>());
                 if (IsResolvedBloodResult(bloodResult))
                 {
                     return new KinshipResult
                     {
-                        ACallsB = ToInLawTerm(bloodResult.ACallsB, personB.Gender),
-                        BCallsA = AddSpouseSuffix(bloodResult.BCallsA, personB.Gender),
-                        Description = $"Thông qua hôn nhân của {personMap[spouseId].FullName}",
+                        ACallsB = ToInLawTerm(bloodResult.ACallsB, personB.Gender, intermediary.Gender),
+                        BCallsA = AddSpouseSuffix(bloodResult.BCallsA, intermediary.Gender),
+                        Description = $"Thông qua hôn nhân với {intermediary.FullName}",
                         Distance = bloodResult.Distance + 1,
                         PathLabels = bloodResult.PathLabels
-                            .Concat(new[] { $"{personB.FullName} là {(personB.Gender == 0 ? "chồng" : "vợ")} của {personMap[spouseId].FullName}" })
+                            .Concat(new[] { $"là vợ/chồng của {personB.FullName}", personB.FullName })
                             .ToList()
                     };
                 }
             }
 
-            return ResolveKinship(depthA, depthB, personA, personB, pathAToLca, pathBToLca, personMap);
+            return new KinshipResult
+            {
+                ACallsB = "Họ hàng xa",
+                BCallsA = "Họ hàng xa",
+                Description = "Không tìm thấy mối quan hệ",
+                Distance = 0
+            };
         }
 
         private static bool IsResolvedBloodResult(KinshipResult result)
         {
-            return result.Description != "Không tìm thấy mối quan hệ" && result.Description != "Không tìm thấy thành viên";
+            return !string.IsNullOrWhiteSpace(result.Description)
+                && result.Description != "Không tìm thấy mối quan hệ"
+                && result.Description != "Không tìm thấy thành viên";
         }
 
-        private static string AddSpouseSuffix(string term, int spouseGender)
+        private static string GetSpouseTerm(int gender)
         {
-            if (term is "Bố" or "Mẹ" || term.StartsWith("Ông") || term.StartsWith("Bà") || term.StartsWith("Cụ"))
-                return $"{term} {(spouseGender == 0 ? "vợ" : "chồng")}";
-
-            if (term.Contains("Anh")) return $"Anh {(spouseGender == 0 ? "vợ" : "chồng")}";
-            if (term.Contains("Chị")) return $"Chị {(spouseGender == 0 ? "vợ" : "chồng")}";
-            if (term.Contains("Em")) return $"Em {(spouseGender == 0 ? "vợ" : "chồng")}";
-            return $"{term} {(spouseGender == 0 ? "vợ" : "chồng")}";
+            return gender switch
+            {
+                0 => "Chồng",
+                1 => "Vợ",
+                _ => "Vợ/Chồng"
+            };
         }
 
-        private static string ToInLawTerm(string term, int personGender)
+        private static string AddSpouseSuffix(string term, int intermediaryGender)
         {
-            if (term == "Con" || term == "Cháu") return $"{term} {(personGender == 0 ? "rể" : "dâu")}";
-            if (term.Contains("Anh")) return personGender == 0 ? "Anh rể" : "Anh";
-            if (term.Contains("Chị")) return personGender == 0 ? "Chị" : "Chị dâu";
-            if (term.Contains("Em")) return personGender == 0 ? "Em rể" : "Em dâu";
-            return term;
+            var side = intermediaryGender switch
+            {
+                0 => "chồng",
+                1 => "vợ",
+                _ => "vợ/chồng"
+            };
+
+            return term switch
+            {
+                "Bố" or "Mẹ" or "Ông nội" or "Bà nội" or "Ông ngoại" or "Bà ngoại" => $"{term} {side}",
+                "Anh" or "Chị" or "Em trai" or "Em gái" or "Bác" or "Bác gái" or "Chú" or "Cô" or "Cậu" or "Dì" => $"{term} {side}",
+                "Anh họ" or "Chị họ" or "Em trai họ" or "Em gái họ" => $"{term} bên {side}",
+                "Con" or "Cháu" or "Chắt" => $"{term} bên {side}",
+                _ => term
+            };
         }
 
-        private static Dictionary<Guid, List<Guid>> FindAncestors(Guid startId, Dictionary<Guid, List<Guid>> parentsOf)
+        private static string ToInLawTerm(string term, int inLawGender, int intermediaryGender)
+        {
+            var suffix = inLawGender switch
+            {
+                0 => "rể",
+                1 => "dâu",
+                _ => "rể/dâu"
+            };
+            var side = intermediaryGender switch
+            {
+                0 => "bên chồng",
+                1 => "bên vợ",
+                _ => "bên vợ/chồng"
+            };
+
+            return term switch
+            {
+                "Anh" or "Chị" => inLawGender == 0 ? "Anh rể" : inLawGender == 1 ? "Chị dâu" : $"Anh/Chị {side}",
+                "Em" or "Em trai" or "Em gái" => inLawGender == 0 ? "Em rể" : inLawGender == 1 ? "Em dâu" : $"Em {side}",
+                "Con" => $"Con {suffix}",
+                "Cháu" or "Chắt" => $"{term} {suffix}",
+                _ => $"{term} {side}"
+            };
+        }
+
+        private static Dictionary<Guid, List<Guid>> FindAncestors(
+            Guid startId,
+            Dictionary<Guid, List<Guid>> parentsOf,
+            Dictionary<Guid, PersonNode> personMap)
         {
             // BFS từ startId lên trên, trả về map: ancestorId -> đường đi (list các bước, không gồm startId, gồm ancestorId)
             var visited = new Dictionary<Guid, List<Guid>>();
@@ -208,7 +254,9 @@ namespace LacVietGenealogy.API.Services
                 var (current, path) = queue.Dequeue();
                 if (!parentsOf.TryGetValue(current, out var parents)) continue;
 
-                foreach (var parent in parents)
+                foreach (var parent in parents
+                             .OrderBy(id => personMap.TryGetValue(id, out var person) ? person.Gender : 2)
+                             .ThenBy(id => id))
                 {
                     if (!visited.ContainsKey(parent))
                     {
@@ -221,28 +269,34 @@ namespace LacVietGenealogy.API.Services
             return visited;
         }
 
+        private static int GetSideRank(List<Guid> path, Dictionary<Guid, PersonNode> personMap)
+        {
+            if (path.Count == 0 || !personMap.TryGetValue(path[0], out var firstParent)) return 2;
+            return firstParent.Gender switch { 0 => 0, 1 => 1, _ => 2 };
+        }
+
         private static KinshipResult ResolveKinship(
             int depthA, int depthB,
             PersonNode? personA, PersonNode? personB,
             List<Guid> pathAToLca, List<Guid> pathBToLca,
+            Dictionary<Guid, List<Guid>> parentsOf,
             Dictionary<Guid, PersonNode> personMap)
         {
             if (personA == null || personB == null)
                 return new KinshipResult { ACallsB = "Không rõ", BCallsA = "Không rõ" };
 
-            string genderB = personB.Gender == 0 ? "male" : "female";
-            string genderA = personA.Gender == 0 ? "male" : "female";
+            string genderB = GetGenderKey(personB.Gender);
+            string genderA = GetGenderKey(personA.Gender);
 
             // 1. Trực hệ: A là tổ tiên của B (A chính là LCA)
             if (depthA == 0)
             {
-                // Người con đầu tiên của A trên đường xuống B
                 var firstChildId = pathBToLca.Count > 0 ? pathBToLca[0] : Guid.Empty;
                 bool isPaternal = firstChildId != Guid.Empty && personMap.TryGetValue(firstChildId, out var fc) && fc.Gender == 0;
 
                 var bCallsA = GetAncestorTerm(depthB, genderA, isPaternal);
                 var aCallsB = GetDescendantTerm(depthB);
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Quan hệ Trực hệ", Distance = depthB, PathLabels = BuildPathLabels(pathBToLca, personMap) };
+                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Quan hệ trực hệ", Distance = depthB };
             }
 
             // 2. Trực hệ: B là tổ tiên của A (B chính là LCA)
@@ -253,73 +307,95 @@ namespace LacVietGenealogy.API.Services
 
                 var aCallsB = GetAncestorTerm(depthA, genderB, isPaternal);
                 var bCallsA = GetDescendantTerm(depthA);
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Quan hệ Trực hệ", Distance = depthA, PathLabels = BuildPathLabels(pathAToLca, personMap) };
+                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Quan hệ trực hệ", Distance = depthA };
             }
 
             // 3. Quan hệ ngang hàng
             // Lấy nhánh gốc (con trực tiếp của LCA trên mỗi phía)
-            Guid branchAId = pathAToLca.Count > 0 ? pathAToLca[0] : personA.Id;
-            Guid branchBId = pathBToLca.Count > 0 ? pathBToLca[0] : personB.Id;
+            Guid branchAId = depthA > 1 ? pathAToLca[depthA - 2] : personA.Id;
+            Guid branchBId = depthB > 1 ? pathBToLca[depthB - 2] : personB.Id;
 
             personMap.TryGetValue(branchAId, out var branchA);
             personMap.TryGetValue(branchBId, out var branchB);
 
             // Xét thứ bậc theo ngày sinh / thứ bậc sinh
-            bool branchAIsSenior = IsSenior(branchA, branchB);
+            bool? branchAIsSenior = IsSenior(branchA, branchB);
 
-            int diff = depthA - depthB; // diff > 0: B thuộc thế hệ cao hơn
             bool isSameGen = depthA == depthB;
 
             if (isSameGen && depthA == 1)
             {
-                // Anh chị em ruột
-                return BuildSiblingResult(genderA, genderB, branchAIsSenior);
+                var parentsA = parentsOf.TryGetValue(personA.Id, out var personAParents)
+                    ? personAParents
+                    : new List<Guid>();
+                var parentsB = parentsOf.TryGetValue(personB.Id, out var personBParents)
+                    ? personBParents
+                    : new List<Guid>();
+                var sharedParents = parentsA.Intersect(parentsB).ToList();
+                var siblingDescription = sharedParents.Count > 1
+                    ? "Anh/Chị/Em cùng cha và mẹ"
+                    : sharedParents.Count == 1 && personMap.TryGetValue(sharedParents[0], out var sharedParent)
+                        ? sharedParent.Gender == 0 ? "Anh/Chị/Em cùng cha"
+                        : sharedParent.Gender == 1 ? "Anh/Chị/Em cùng mẹ"
+                        : "Anh/Chị/Em cùng cha/mẹ"
+                        : "Anh/Chị/Em";
+                return BuildSiblingResult(genderA, genderB, branchAIsSenior, siblingDescription);
             }
 
-            if (isSameGen && depthA == 2)
+            if (isSameGen && depthA >= 2)
             {
-                // Anh chị em họ (con anh/chị/em)
-                return BuildCousinResult(genderA, genderB, branchA, branchB, branchAIsSenior);
+                // Cousin degree is based on the number of generations to the nearest common ancestor.
+                return BuildCousinResult(genderA, genderB, branchAIsSenior, depthA - 1, 0);
             }
 
-            // Quan hệ chú bác, cô, dì...
-            if (!isSameGen)
-            {
-                return BuildUncleAuntResult(depthA, depthB, genderA, genderB, branchA, branchB, branchAIsSenior);
-            }
-
-            // Quan hệ xa hơn
-            return new KinshipResult
-            {
-                ACallsB = $"Họ hàng ({depthB} đời)",
-                BCallsA = $"Họ hàng ({depthA} đời)",
-                Description = $"Họ hàng cách {depthA + depthB} bậc",
-                Distance = depthA + depthB
-            };
+            return BuildUncleAuntResult(depthA, depthB, genderA, genderB, branchAIsSenior, pathAToLca, pathBToLca, personMap);
         }
 
-        private static List<string> BuildPathLabels(List<Guid> path, Dictionary<Guid, PersonNode> personMap)
+        private static List<string> BuildPathLabels(
+            Guid fromId,
+            Guid toId,
+            List<Guid> pathAToLca,
+            List<Guid> pathBToLca,
+            Dictionary<Guid, PersonNode> personMap)
         {
-            return path
-                .Where(personMap.ContainsKey)
-                .Select(id => personMap[id].FullName)
-                .ToList();
+            var labels = new List<string> { personMap[fromId].FullName };
+            var childId = fromId;
+
+            foreach (var parentId in pathAToLca)
+            {
+                if (!personMap.TryGetValue(parentId, out var parent)) continue;
+                labels.Add($"{GetParentRole(parent.Gender)} của {personMap[childId].FullName}: {parent.FullName}");
+                childId = parentId;
+            }
+
+            foreach (var childPathId in pathBToLca.AsEnumerable().Reverse().Skip(1))
+            {
+                if (!personMap.TryGetValue(childPathId, out var child)) continue;
+                labels.Add($"{GetChildRole(child.Gender)} của {personMap[childId].FullName}: {child.FullName}");
+                childId = childPathId;
+            }
+
+            if (childId != toId) labels.Add(personMap[toId].FullName);
+            return labels;
         }
 
         private static string GetAncestorTerm(int depth, string gender, bool isPaternal)
         {
-            if (depth == 1) return gender == "female" ? "Mẹ" : "Bố";
+            var side = isPaternal ? "nội" : "ngoại";
+            if (depth == 1) return gender switch { "male" => "Bố", "female" => "Mẹ", _ => "Cha/Mẹ" };
             if (depth == 2)
             {
-                string base2 = gender == "female" ? "Bà" : "Ông";
-                return $"{base2} {(isPaternal ? "nội" : "ngoại")}";
+                string base2 = gender switch { "male" => "Ông", "female" => "Bà", _ => "Ông/Bà" };
+                return $"{base2} {side}";
             }
             if (depth == 3)
             {
-                string base3 = gender == "female" ? "Cụ bà (bà cố)" : "Cụ ông (ông cố)";
-                return $"{base3} {(isPaternal ? "nội" : "ngoại")}";
+                string base3 = gender switch { "male" => "Cụ ông", "female" => "Cụ bà", _ => "Cụ" };
+                return $"{base3} {side}";
             }
-            return depth < Ancestors.Length ? Ancestors[depth] : $"Tổ đời {depth}";
+
+            var ancestorTerm = depth < Ancestors.Length ? Ancestors[depth] : $"Tổ đời {depth}";
+            return $"{ancestorTerm} bên {side}";
         }
 
         private static string GetDescendantTerm(int depth)
@@ -327,113 +403,234 @@ namespace LacVietGenealogy.API.Services
             return depth < Descendants.Length ? Descendants[depth] : $"Cháu đời {depth}";
         }
 
-        private static bool IsSenior(PersonNode? a, PersonNode? b)
+        private static string GetGenderKey(int gender) => gender switch
         {
-            if (a == null || b == null) return true;
-            if (a.GenerationLevel != b.GenerationLevel) return a.GenerationLevel < b.GenerationLevel;
-            if (a.BirthYear.HasValue && b.BirthYear.HasValue) return a.BirthYear < b.BirthYear;
-            return true;
+            0 => "male",
+            1 => "female",
+            _ => "other"
+        };
+
+        private static string GetParentRole(int gender) => gender switch
+        {
+            0 => "Cha",
+            1 => "Mẹ",
+            _ => "Cha/Mẹ"
+        };
+
+        private static string GetChildRole(int gender) => gender switch
+        {
+            0 => "Con trai",
+            1 => "Con gái",
+            _ => "Con"
+        };
+
+        private static bool? IsSenior(PersonNode? a, PersonNode? b)
+        {
+            if (a == null || b == null) return null;
+            if (a.BirthOrder.HasValue && b.BirthOrder.HasValue && a.BirthOrder.Value != b.BirthOrder.Value)
+                return a.BirthOrder.Value < b.BirthOrder.Value;
+            if (a.BirthYear.HasValue && b.BirthYear.HasValue && a.BirthYear.Value != b.BirthYear.Value)
+                return a.BirthYear.Value < b.BirthYear.Value;
+            return null;
         }
 
-        private static KinshipResult BuildSiblingResult(string genderA, string genderB, bool aIsSenior)
+        private static KinshipResult BuildSiblingResult(
+            string genderA,
+            string genderB,
+            bool? aIsSenior,
+            string relationshipDescription)
         {
-            if (aIsSenior)
+            if (aIsSenior == true)
             {
-                // A lớn hơn B
-                string aCallsB = genderB == "male" ? "Em trai" : "Em gái";
-                string bCallsA = genderA == "male" ? "Anh" : "Chị";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Anh/Chị Em ruột", Distance = 2 };
+                return new KinshipResult
+                {
+                    ACallsB = GetYoungerSiblingTerm(genderB),
+                    BCallsA = GetOlderSiblingTerm(genderA),
+                    Description = relationshipDescription,
+                    Distance = 2
+                };
             }
-            else
+
+            if (aIsSenior == false)
             {
-                // B lớn hơn A
-                string aCallsB = genderB == "male" ? "Anh" : "Chị";
-                string bCallsA = genderA == "male" ? "Em trai" : "Em gái";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Anh/Chị Em ruột", Distance = 2 };
+                return new KinshipResult
+                {
+                    ACallsB = GetOlderSiblingTerm(genderB),
+                    BCallsA = GetYoungerSiblingTerm(genderA),
+                    Description = relationshipDescription,
+                    Distance = 2
+                };
             }
+
+            return new KinshipResult
+            {
+                ACallsB = "Anh/Chị/Em (chưa rõ thứ bậc)",
+                BCallsA = "Anh/Chị/Em (chưa rõ thứ bậc)",
+                Description = $"{relationshipDescription} - chưa đủ dữ liệu thứ bậc",
+                Distance = 2
+            };
         }
 
-        private static KinshipResult BuildCousinResult(string genderA, string genderB, PersonNode? branchA, PersonNode? branchB, bool branchAIsSenior)
+        private static KinshipResult BuildCousinResult(
+            string genderA,
+            string genderB,
+            bool? branchAIsSenior,
+            int cousinDegree,
+            int removedGenerations)
         {
-            // Bên nhánh nào lớn hơn quyết định vai trò
-            string parentA = branchA?.Gender == 0 ? "anh" : "chị";
-            string parentB = branchB?.Gender == 0 ? "anh" : "chị";
+            var degreeLabel = cousinDegree == 1 ? "Anh/Chị/Em họ" : $"Anh/Chị/Em họ bậc {cousinDegree}";
+            if (removedGenerations > 0) degreeLabel += $" lệch {removedGenerations} đời";
+            var distance = (cousinDegree + 1) * 2 + removedGenerations;
 
-            if (branchAIsSenior)
+            if (branchAIsSenior == true)
             {
-                string aCallsB = genderB == "male" ? "Em họ" : "Em họ";
-                string bCallsA = genderA == "male" ? "Anh họ" : "Chị họ";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Anh/Chị Em họ", Distance = 4 };
+                string aCallsB = GetYoungerSiblingTerm(genderB) + " họ";
+                string bCallsA = GetOlderSiblingTerm(genderA) + " họ";
+                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = degreeLabel, Distance = distance };
             }
-            else
+
+            if (branchAIsSenior == false)
             {
-                string aCallsB = genderB == "male" ? "Anh họ" : "Chị họ";
-                string bCallsA = genderA == "male" ? "Em họ" : "Em họ";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Anh/Chị Em họ", Distance = 4 };
+                string aCallsB = GetOlderSiblingTerm(genderB) + " họ";
+                string bCallsA = GetYoungerSiblingTerm(genderA) + " họ";
+                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = degreeLabel, Distance = distance };
             }
+
+            return new KinshipResult
+            {
+                ACallsB = $"{degreeLabel} (chưa rõ thứ bậc)",
+                BCallsA = $"{degreeLabel} (chưa rõ thứ bậc)",
+                Description = $"{degreeLabel} - chưa đủ dữ liệu thứ bậc",
+                Distance = distance
+            };
         }
+
+        private static string GetOlderSiblingTerm(string gender) => gender switch
+        {
+            "male" => "Anh",
+            "female" => "Chị",
+            _ => "Anh/Chị"
+        };
+
+        private static string GetYoungerSiblingTerm(string gender) => gender switch
+        {
+            "male" => "Em trai",
+            "female" => "Em gái",
+            _ => "Em"
+        };
 
         private static KinshipResult BuildUncleAuntResult(
             int depthA, int depthB,
             string genderA, string genderB,
-            PersonNode? branchA, PersonNode? branchB,
-            bool branchAIsSenior)
+            bool? branchAIsSenior,
+            List<Guid> pathAToLca,
+            List<Guid> pathBToLca,
+            Dictionary<Guid, PersonNode> personMap)
         {
-            // depthA < depthB: A thuộc thế hệ trên B  (A là bậc trên của B)
-            // depthA > depthB: B thuộc thế hệ trên A
-            if (depthA < depthB)
+            var generationGap = Math.Abs(depthA - depthB);
+            if (generationGap == 1 && Math.Min(depthA, depthB) == 1)
             {
-                // A là bậc trên B
-                bool aIsPaternal = branchA?.Gender == 0;
-                string aCallsB;
-                string bCallsA;
-
-                if (depthA == 1 && depthB == 2)
+                if (depthA < depthB)
                 {
-                    // A là chú/bác/cô/dì của B
-                    if (branchAIsSenior)
+                    var isPaternal = IsPaternalSide(pathBToLca, personMap);
+                    return new KinshipResult
                     {
-                        aCallsB = GetDescendantTerm(depthB - depthA); // "Cháu"
-                        bCallsA = genderA == "male" ? (aIsPaternal ? "Bác" : "Bác") : (aIsPaternal ? "Cô" : "Dì");
-                    }
-                    else
-                    {
-                        aCallsB = GetDescendantTerm(depthB - depthA);
-                        bCallsA = genderA == "male" ? (aIsPaternal ? "Chú" : "Cậu") : (aIsPaternal ? "Cô" : "Dì");
-                    }
-                    return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Chú Bác Cô Dì – Cháu", Distance = depthA + depthB };
+                        ACallsB = GetDescendantTerm(2),
+                        BCallsA = GetUncleAuntTerm(genderA, isPaternal, branchAIsSenior),
+                        Description = "Quan hệ bác/chú/cô/cậu/dì - cháu",
+                        Distance = depthA + depthB
+                    };
                 }
 
-                aCallsB = GetDescendantTerm(depthB - depthA);
-                bCallsA = $"Họ hàng (bậc {depthA})";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = $"Họ hàng cách {depthA + depthB} bậc", Distance = depthA + depthB };
-            }
-            else
-            {
-                // B là bậc trên A
-                bool bIsPaternal = branchB?.Gender == 0;
-                string aCallsB;
-                string bCallsA;
-
-                if (depthB == 1 && depthA == 2)
+                var reverseIsPaternal = IsPaternalSide(pathAToLca, personMap);
+                bool? isOlderThanSibling = branchAIsSenior.HasValue ? !branchAIsSenior.Value : null;
+                return new KinshipResult
                 {
-                    if (branchAIsSenior)
-                    {
-                        bCallsA = GetDescendantTerm(depthA - depthB);
-                        aCallsB = genderB == "male" ? (bIsPaternal ? "Bác" : "Bác") : (bIsPaternal ? "Cô" : "Dì");
-                    }
-                    else
-                    {
-                        bCallsA = GetDescendantTerm(depthA - depthB);
-                        aCallsB = genderB == "male" ? (bIsPaternal ? "Chú" : "Cậu") : (bIsPaternal ? "Cô" : "Dì");
-                    }
-                    return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = "Cháu – Chú Bác Cô Dì", Distance = depthA + depthB };
-                }
-
-                bCallsA = GetDescendantTerm(depthA - depthB);
-                aCallsB = $"Họ hàng (bậc {depthB})";
-                return new KinshipResult { ACallsB = aCallsB, BCallsA = bCallsA, Description = $"Họ hàng cách {depthA + depthB} bậc", Distance = depthA + depthB };
+                    ACallsB = GetUncleAuntTerm(genderB, reverseIsPaternal, isOlderThanSibling),
+                    BCallsA = GetDescendantTerm(2),
+                    Description = "Quan hệ cháu - bác/chú/cô/cậu/dì",
+                    Distance = depthA + depthB
+                };
             }
+
+            var lowerGenerationDepth = Math.Min(depthA, depthB);
+            var cousinDegree = Math.Max(0, lowerGenerationDepth - 1);
+            var degreeDescription = cousinDegree == 0
+                ? "Họ hàng ngoài trực hệ"
+                : cousinDegree == 1 ? "Anh/Chị/Em họ" : $"Anh/Chị/Em họ bậc {cousinDegree}";
+            var isAInOlderGeneration = depthA < depthB;
+            var otherSide = IsPaternalSide(isAInOlderGeneration ? pathBToLca : pathAToLca, personMap);
+
+            if (isAInOlderGeneration)
+            {
+                return new KinshipResult
+                {
+                    ACallsB = $"{GetDescendantTerm(generationGap + 1)} họ",
+                    BCallsA = GetExtendedOlderRelativeTerm(genderA, otherSide, branchAIsSenior, generationGap, cousinDegree),
+                    Description = $"{degreeDescription}, lệch {generationGap} thế hệ",
+                    Distance = depthA + depthB
+                };
+            }
+
+            bool? bIsOlderThanSibling = branchAIsSenior.HasValue ? !branchAIsSenior.Value : null;
+            return new KinshipResult
+            {
+                ACallsB = GetExtendedOlderRelativeTerm(genderB, otherSide, bIsOlderThanSibling, generationGap, cousinDegree),
+                BCallsA = $"{GetDescendantTerm(generationGap + 1)} họ",
+                Description = $"{degreeDescription}, lệch {generationGap} thế hệ",
+                Distance = depthA + depthB
+            };
+        }
+
+        private static bool IsPaternalSide(List<Guid> pathToAncestor, Dictionary<Guid, PersonNode> personMap)
+        {
+            return pathToAncestor.Count > 0
+                && personMap.TryGetValue(pathToAncestor[0], out var parent)
+                && parent.Gender == 0;
+        }
+
+        private static string GetExtendedOlderRelativeTerm(
+            string gender,
+            bool isPaternal,
+            bool? isOlderThanSibling,
+            int generationGap,
+            int cousinDegree)
+        {
+            var baseTerm = GetUncleAuntTerm(gender, isPaternal, isOlderThanSibling);
+            if (generationGap == 1 && cousinDegree == 0) return $"{baseTerm} họ";
+
+            var generationPrefix = gender switch
+            {
+                "male" => "Ông",
+                "female" => "Bà",
+                _ => "Ông/Bà"
+            };
+            return $"{generationPrefix} {char.ToLowerInvariant(baseTerm[0])}{baseTerm.Substring(1)} họ (lệch {generationGap} đời)";
+        }
+
+        private static string GetUncleAuntTerm(string gender, bool isPaternal, bool? isOlderThanSibling)
+        {
+            if (!isPaternal)
+                return gender switch { "male" => "Cậu", "female" => "Dì", _ => "Cậu/Dì" };
+
+            if (gender == "female")
+            {
+                return isOlderThanSibling switch
+                {
+                    true => "Bác gái",
+                    false => "Cô",
+                    null => "Bác gái/Cô"
+                };
+            }
+
+            if (gender != "male") return "Bác/Chú/Cô";
+
+            return isOlderThanSibling switch
+            {
+                true => "Bác",
+                false => "Chú",
+                null => "Bác/Chú (chưa rõ thứ bậc)"
+            };
         }
     }
 }

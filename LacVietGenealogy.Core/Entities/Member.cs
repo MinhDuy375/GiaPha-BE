@@ -11,10 +11,18 @@ public class Member
     public string? TabooName { get; set; }
     public string? CourtesyName { get; set; }
     public string? OtherNames { get; set; }
+    /// <summary>Tên thường gọi (tên ở nhà, biệt danh).</summary>
+    public string? Nickname { get; set; }
     public int Gender { get; set; }
     public int GenerationLevel { get; set; }
     public int? BirthOrder { get; set; }
     public bool IsInLaw { get; set; }
+
+    // Ngày thêm vào hệ thống (thành viên cũ chưa có -> null), dùng cho thống kê "thành viên mới trong năm".
+    public DateTime? CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Người nhập đã rà soát và xác nhận hồ sơ đầy đủ thông tin (thống kê "thiếu thông tin" đếm người chưa xác nhận).
+    public bool IsInfoVerified { get; set; }
 
     public DateTime? BirthDateSolar { get; set; }
     public int? BirthMonth { get; set; }
@@ -38,6 +46,8 @@ public class Member
     public string? PhoneNumber { get; set; }
     public string? Occupation { get; set; }
     public string? CurrentResidence { get; set; }
+    public string? Email { get; set; }
+    public string? Hometown { get; set; }
 
     public ICollection<ParentChildRelationship> ParentEdges { get; set; } = new List<ParentChildRelationship>();
     public ICollection<ParentChildRelationship> ChildEdges { get; set; } = new List<ParentChildRelationship>();
