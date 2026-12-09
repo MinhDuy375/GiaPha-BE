@@ -57,11 +57,13 @@ namespace LacVietGenealogy.API.Controllers
                     m.Id,
                     m.Name,
                     m.Alias,
-                    Menus = m.Menus.Select(menu => new
+                    Menus = m.Menus.Where(menu => menu.ParentId != null).OrderBy(menu => menu.SortOrder).Select(menu => new
                     {
                         menu.Id,
                         menu.Name,
                         menu.Alias,
+                        menu.ParentId,
+                        menu.SortOrder,
                         Permissions = menu.Permissions.Select(p => new
                         {
                             p.Id,
@@ -80,7 +82,8 @@ namespace LacVietGenealogy.API.Controllers
         {
             var menus = await _context.SystemMenus
                 .Include(menu => menu.Permissions)
-                .OrderBy(menu => menu.ModuleId)
+                .OrderBy(menu => menu.ParentId == null ? 0 : 1)
+                .ThenBy(menu => menu.SortOrder)
                 .ThenBy(menu => menu.Name)
                 .Select(menu => new
                 {
@@ -88,6 +91,8 @@ namespace LacVietGenealogy.API.Controllers
                     menu.Name,
                     menu.Alias,
                     menu.Icon,
+                    menu.ParentId,
+                    menu.SortOrder,
                     Module = menu.Module.Name,
                     Permissions = menu.Permissions.Select(permission => permission.Code)
                 })

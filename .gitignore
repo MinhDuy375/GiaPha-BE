@@ -483,3 +483,8 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 LacVietGenealogy.API/appsettings.json
+LacVietGenealogy.API/appsettings.json
+
+# Dữ liệu người dùng tải lên (ảnh thành viên, chứng từ, tệp tin nhắn) — không đưa lên Git
+LacVietGenealogy.API/wwwroot/uploads/
+LacVietGenealogy.API/App_Data/

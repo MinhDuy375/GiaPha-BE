@@ -1,3 +1,4 @@
+using LacVietGenealogy.API.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using LacVietGenealogy.Core.Entities;
@@ -36,6 +37,10 @@ namespace LacVietGenealogy.API.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
+            var passwordError = PasswordPolicy.Validate(request.Password);
+            if (passwordError != null)
+                return BadRequest(new { message = passwordError });
+
             if (await _context.Users.AnyAsync(u => u.Email == request.Email))
                 return BadRequest(new { message = "Email đã tồn tại." });
 
@@ -116,7 +121,7 @@ namespace LacVietGenealogy.API.Controllers
             {
                 accessToken,
                 refreshToken = refreshTokenStr,
-                user = new { user.Id, user.Username, user.Email, user.FullName, user.MustChangePassword },
+                user = new { user.Id, user.Username, user.Email, user.FullName, user.AvatarUrl, user.MustChangePassword, user.SystemRole, user.ThemePreference },
                 familyTrees = memberships,
                 joinRequests
             });
@@ -175,6 +180,12 @@ namespace LacVietGenealogy.API.Controllers
 
             if (!_passwordHasher.Verify(request.OldPassword, user.PasswordHash))
                 return BadRequest(new { message = "Mật khẩu cũ không chính xác." });
+
+            var passwordError = PasswordPolicy.Validate(request.NewPassword);
+            if (passwordError != null)
+                return BadRequest(new { message = passwordError });
+            if (request.NewPassword == request.OldPassword)
+                return BadRequest(new { message = "Mật khẩu mới phải khác mật khẩu hiện tại." });
 
             user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
             user.MustChangePassword = false;

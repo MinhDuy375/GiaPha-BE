@@ -7,6 +7,8 @@ using System.Security.Claims;
 using LacVietGenealogy.Core.Interfaces;
 using LacVietGenealogy.API.Services;
 using Microsoft.Extensions.Logging;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace LacVietGenealogy.API.Controllers
 {
@@ -30,6 +32,34 @@ namespace LacVietGenealogy.API.Controllers
         {
             public string Name { get; set; } = string.Empty;
             public string? Description { get; set; }
+        }
+
+        public class UpdateFamilyInformationRequest
+        {
+            [Required]
+            [StringLength(255)]
+            public string Name { get; set; } = string.Empty;
+
+            [StringLength(100)]
+            public string? DeathAnniversary { get; set; }
+
+            [StringLength(255)]
+            public string? Origin { get; set; }
+
+            [StringLength(255)]
+            public string? Address { get; set; }
+
+            [StringLength(100)]
+            public string? Ethnicity { get; set; }
+
+            [StringLength(255)]
+            public string? GenealogyFounder { get; set; }
+        }
+
+        /// <summary>Settings for the visual presentation and print layout of a family tree.</summary>
+        public sealed record UpdateTreeDisplaySettingsRequest
+        {
+            public JsonElement Settings { get; init; }
         }
 
         [HttpPost]
@@ -67,14 +97,14 @@ namespace LacVietGenealogy.API.Controllers
             }
 
             var editorGroup = new RoleGroup { Id = Guid.NewGuid(), Name = "Người biên tập", Description = "Thêm, sửa thành viên", FamilyTreeId = familyTree.Id };
-            var editorCodes = new[] { "member_list.view", "member_list.create", "member_list.edit", "tree_view.view", "tree_view.export", "event.view", "event.manage", "kinship.view", "gallery.view", "gallery.manage", "relationship.view", "relationship.manage", "statistics.view" };
+            var editorCodes = new[] { "member_list.view", "member_list.create", "member_list.edit", "tree_view.view", "tree_view.export", "event.view", "event.manage", "kinship.view", "gallery.view", "gallery.manage", "relationship.view", "relationship.manage", "statistics.view", "import_export.view", "family_info.view", "family_info.edit", "deceased_profile.view", "deceased_profile.manage", "ancestral_hall.view", "ancestral_hall.manage", "tree_builder.view", "family_history.view", "family_history.manage", "family_document.view", "family_document.manage", "messaging.use" };
             foreach (var p in allPermissions.Where(x => editorCodes.Contains(x.Code)))
             {
                 editorGroup.RoleGroupPermissions.Add(new RoleGroupPermission { RoleGroupId = editorGroup.Id, PermissionId = p.Id });
             }
 
             var viewerGroup = new RoleGroup { Id = Guid.NewGuid(), Name = "Thành viên thường", Description = "Chỉ xem thông tin", FamilyTreeId = familyTree.Id };
-            var viewerCodes = new[] { "member_list.view", "tree_view.view", "event.view", "kinship.view", "gallery.view", "relationship.view", "statistics.view" };
+            var viewerCodes = new[] { "member_list.view", "tree_view.view", "event.view", "kinship.view", "gallery.view", "relationship.view", "statistics.view", "family_info.view", "deceased_profile.view", "family_history.view", "family_document.view", "finance_report.view", "messaging.use" };
             foreach (var p in allPermissions.Where(x => viewerCodes.Contains(x.Code)))
             {
                 viewerGroup.RoleGroupPermissions.Add(new RoleGroupPermission { RoleGroupId = viewerGroup.Id, PermissionId = p.Id });
@@ -114,9 +144,13 @@ namespace LacVietGenealogy.API.Controllers
                     m.FamilyTreeId,
                     m.FamilyTree.Name,
                     m.FamilyTree.Description,
+                    m.FamilyTree.Origin,
+                    m.FamilyTree.Address,
                     m.FamilyTree.JoinCode,
                     Role = m.RoleGroup.Name,
-                    m.FamilyTree.CreatedAt
+                    m.FamilyTree.CreatedAt,
+                    MemberCount = m.FamilyTree.Members.Count(),
+                    GenerationCount = m.FamilyTree.Members.Select(member => (int?)member.GenerationLevel).Max() ?? 0
                 })
                 .ToListAsync();
 
@@ -208,6 +242,109 @@ namespace LacVietGenealogy.API.Controllers
             var tree = await _context.FamilyTrees.FirstOrDefaultAsync(item => item.Id == treeId);
             return tree == null ? NotFound() : Ok(new { tree.Id, tree.Name, tree.Description, tree.JoinCode, tree.CreatedAt });
         }
+
+        [HttpGet("tree-display-settings")]
+        [Authorize(Policy = "tree_view.view")]
+        public async Task<IActionResult> GetTreeDisplaySettings(CancellationToken cancellationToken)
+        {
+            var settingsJson = await _context.FamilyTrees
+                .Where(item => item.Id == _currentFamilyTree.FamilyTreeId)
+                .Select(item => item.TreeDisplaySettingsJson)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (settingsJson == null)
+                return Ok((object?)null);
+
+            try
+            {
+                using var document = JsonDocument.Parse(settingsJson);
+                return Ok(document.RootElement.Clone());
+            }
+            catch (JsonException)
+            {
+                _logger.LogWarning("Invalid tree display settings JSON for family tree {FamilyTreeId}.", _currentFamilyTree.FamilyTreeId);
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Cấu hình giao diện phả đồ đã lưu không hợp lệ." });
+            }
+        }
+
+        [HttpPut("tree-display-settings")]
+        [Authorize(Policy = "family_info.edit")]
+        public async Task<IActionResult> UpdateTreeDisplaySettings(
+            [FromBody] UpdateTreeDisplaySettingsRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (request.Settings.ValueKind != JsonValueKind.Object)
+                return BadRequest(new { message = "Cấu hình phả đồ phải là một đối tượng JSON." });
+
+            var settingsJson = request.Settings.GetRawText();
+            if (settingsJson.Length > 30000)
+                return BadRequest(new { message = "Cấu hình phả đồ vượt quá dung lượng cho phép." });
+
+            var tree = await _context.FamilyTrees
+                .FirstOrDefaultAsync(item => item.Id == _currentFamilyTree.FamilyTreeId, cancellationToken);
+            if (tree == null)
+                return NotFound();
+
+            tree.TreeDisplaySettingsJson = settingsJson;
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
+        }
+
+        [HttpGet("information")]
+        [Authorize(Policy = "family_info.view")]
+        public async Task<IActionResult> GetFamilyInformation()
+        {
+            var tree = await _context.FamilyTrees
+                .Where(item => item.Id == _currentFamilyTree.FamilyTreeId)
+                .Select(item => new
+                {
+                    item.Name,
+                    item.DeathAnniversary,
+                    item.Origin,
+                    item.Address,
+                    item.Ethnicity,
+                    item.GenealogyFounder
+                })
+                .FirstOrDefaultAsync();
+
+            return tree == null ? NotFound() : Ok(tree);
+        }
+
+        [HttpPut("information")]
+        [Authorize(Policy = "family_info.edit")]
+        public async Task<IActionResult> UpdateFamilyInformation([FromBody] UpdateFamilyInformationRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Name))
+                return BadRequest(new { message = "Tên dòng họ không được để trống." });
+
+            var tree = await _context.FamilyTrees.FirstOrDefaultAsync(item => item.Id == _currentFamilyTree.FamilyTreeId);
+            if (tree == null) return NotFound();
+
+            if (!string.IsNullOrWhiteSpace(request.Ethnicity) && request.Ethnicity != tree.Ethnicity &&
+                !await _context.MasterData.AnyAsync(item => item.DataKey == "ETHNICITY" && item.DataValue == request.Ethnicity && item.DeletedAt == null))
+                return BadRequest(new { message = "Dân tộc không có trong danh mục dữ liệu." });
+
+            tree.Name = request.Name.Trim();
+            tree.DeathAnniversary = NormalizeOptionalText(request.DeathAnniversary);
+            tree.Origin = NormalizeOptionalText(request.Origin);
+            tree.Address = NormalizeOptionalText(request.Address);
+            tree.Ethnicity = NormalizeOptionalText(request.Ethnicity);
+            tree.GenealogyFounder = NormalizeOptionalText(request.GenealogyFounder);
+
+            await _context.SaveChangesAsync();
+            return Ok(new
+            {
+                tree.Name,
+                tree.DeathAnniversary,
+                tree.Origin,
+                tree.Address,
+                tree.Ethnicity,
+                tree.GenealogyFounder
+            });
+        }
+
+        private static string? NormalizeOptionalText(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         [HttpGet("my-join-requests")]
         public async Task<IActionResult> GetMyJoinRequests()

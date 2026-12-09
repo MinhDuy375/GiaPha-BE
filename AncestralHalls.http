@@ -1,0 +1,90 @@
+@baseUrl = http://localhost:5082/api
+@accessToken = replace-with-family-tree-access-token
+@hallId = 00000000-0000-0000-0000-000000000001
+@historyId = 00000000-0000-0000-0000-000000000002
+
+### Public halls are returned to authenticated users who have selected this family tree.
+GET {{baseUrl}}/ancestral-halls
+Authorization: Bearer {{accessToken}}
+
+### Private halls are included for users with ancestral_hall.view or ancestral_hall.manage.
+GET {{baseUrl}}/ancestral-halls?visibility=private
+Authorization: Bearer {{accessToken}}
+
+### Get hall details and construction history.
+GET {{baseUrl}}/ancestral-halls/{{hallId}}
+Authorization: Bearer {{accessToken}}
+
+### List family members for the manager selector (manage permission required).
+GET {{baseUrl}}/ancestral-halls/members
+Authorization: Bearer {{accessToken}}
+
+### Create a hall (manage permission required).
+POST {{baseUrl}}/ancestral-halls
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Nhà thờ họ Nguyễn",
+  "isPublic": true,
+  "description": "Nhà thờ chính của dòng họ.",
+  "address": "Xã An Bình, tỉnh ...",
+  "mapUrl": "https://maps.google.com/?q=21.0285,105.8542",
+  "managerName": "Nguyễn Văn An",
+  "managerMemberId": null,
+  "distinction": "Nhà thờ tổ",
+  "notes": ""
+}
+
+### Update a hall (manage permission required).
+PUT {{baseUrl}}/ancestral-halls/{{hallId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Nhà thờ họ Nguyễn (trùng tu)",
+  "isPublic": false,
+  "description": "Thông tin giới thiệu và kiến trúc.",
+  "address": "Địa chỉ cập nhật",
+  "mapUrl": null,
+  "managerName": "Nguyễn Văn An",
+  "managerMemberId": null,
+  "distinction": "Nhà thờ tổ",
+  "notes": "Ghi chú nội bộ"
+}
+
+### Add a construction or repair entry.
+POST {{baseUrl}}/ancestral-halls/{{hallId}}/history
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "year": 2015,
+  "workDescription": "Đại trùng tu mái ngói và hậu cung.",
+  "fundingSource": "Con cháu đóng góp",
+  "responsiblePerson": "Nguyễn Văn An"
+}
+
+### Read one history entry.
+GET {{baseUrl}}/ancestral-halls/{{hallId}}/history/{{historyId}}
+Authorization: Bearer {{accessToken}}
+
+### Update a history entry.
+PUT {{baseUrl}}/ancestral-halls/{{hallId}}/history/{{historyId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "year": 2016,
+  "workDescription": "Hoàn thành đại trùng tu mái ngói và hậu cung.",
+  "fundingSource": "Con cháu đóng góp",
+  "responsiblePerson": "Nguyễn Văn An"
+}
+
+### Delete a history entry (manage permission required).
+DELETE {{baseUrl}}/ancestral-halls/{{hallId}}/history/{{historyId}}
+Authorization: Bearer {{accessToken}}
+
+### Delete a hall and its history (manage permission required).
+DELETE {{baseUrl}}/ancestral-halls/{{hallId}}
+Authorization: Bearer {{accessToken}}

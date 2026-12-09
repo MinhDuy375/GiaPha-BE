@@ -69,7 +69,109 @@ namespace LacVietGenealogy.API.Controllers
             return Ok(members);
         }
 
+        // GET /api/member/dashboard-summary - Số liệu tổng hợp cho trang chủ.
+        // Mọi thành viên của dòng họ đều xem được trang chủ nên chỉ trả về số liệu tổng hợp
+        // và các trường tối thiểu để tính sinh nhật / ngày giỗ sắp tới (không có SĐT, nơi ở, ghi chú...).
+        [HttpGet("dashboard-summary")]
+        public async Task<IActionResult> GetDashboardSummary()
+        {
+            var familyTreeId = _familyTreeService.FamilyTreeId;
+
+            var members = await _context.Members
+                .Where(m => m.FamilyTreeId == familyTreeId)
+                .Select(m => new
+                {
+                    m.Id,
+                    m.FullName,
+                    m.Gender,
+                    m.GenerationLevel,
+                    m.IsAlive,
+                    m.AvatarUrl,
+                    BirthYear = m.BirthDateSolar.HasValue ? (int?)m.BirthDateSolar.Value.Year : null,
+                    BirthMonth = m.BirthDateSolar.HasValue ? (int?)m.BirthDateSolar.Value.Month : m.BirthMonth,
+                    BirthDay = m.BirthDateSolar.HasValue ? (int?)m.BirthDateSolar.Value.Day : m.BirthDay,
+                    DeathYear = m.DeathDateSolar.HasValue ? (int?)m.DeathDateSolar.Value.Year : m.DeathLunarYear,
+                    DeathMonth = m.DeathDateSolar.HasValue ? (int?)m.DeathDateSolar.Value.Month : m.DeathMonth,
+                    DeathDay = m.DeathDateSolar.HasValue ? (int?)m.DeathDateSolar.Value.Day : m.DeathDay,
+                    m.DeathLunarMonth,
+                    m.DeathLunarDay
+                })
+                .ToListAsync();
+
+            var generations = members
+                .Where(m => m.GenerationLevel > 0)
+                .GroupBy(m => m.GenerationLevel)
+                .OrderBy(g => g.Key)
+                .Select(g => new { Level = g.Key, Count = g.Count() })
+                .ToList();
+
+            return Ok(new
+            {
+                Total = members.Count,
+                Male = members.Count(m => m.Gender == 0),
+                Female = members.Count(m => m.Gender == 1),
+                Alive = members.Count(m => m.IsAlive),
+                Deceased = members.Count(m => !m.IsAlive),
+                GenerationCount = generations.Count,
+                Generations = generations,
+                Birthdays = members
+                    .Where(m => m.IsAlive && m.BirthMonth.HasValue && m.BirthDay.HasValue)
+                    .Select(m => new { m.Id, m.FullName, m.Gender, m.AvatarUrl, m.BirthYear, m.BirthMonth, m.BirthDay }),
+                Memorials = members
+                    .Where(m => !m.IsAlive && ((m.DeathLunarMonth.HasValue && m.DeathLunarDay.HasValue) || (m.DeathMonth.HasValue && m.DeathDay.HasValue)))
+                    .Select(m => new { m.Id, m.FullName, m.Gender, m.AvatarUrl, m.DeathYear, m.DeathMonth, m.DeathDay, m.DeathLunarMonth, m.DeathLunarDay })
+            });
+        }
+
         // GET /api/member/tree-data - Trả về dữ liệu đầy đủ cho UI cây gia phả
+        // GET /api/member/statistics - Dữ liệu tối thiểu cho màn Thống kê dòng họ (không gồm SĐT, nơi ở, ghi chú).
+        [HttpGet("statistics")]
+        [Authorize(Policy = "statistics.view")]
+        public async Task<IActionResult> GetStatisticsData()
+        {
+            var familyTreeId = _familyTreeService.FamilyTreeId;
+            var treeName = await _context.FamilyTrees
+                .Where(tree => tree.Id == familyTreeId)
+                .Select(tree => tree.Name)
+                .FirstOrDefaultAsync();
+
+            var members = await _context.Members
+                .Where(m => m.FamilyTreeId == familyTreeId)
+                .Select(m => new
+                {
+                    m.Id,
+                    m.FullName,
+                    m.Gender,
+                    m.GenerationLevel,
+                    m.IsInLaw,
+                    m.IsAlive,
+                    m.IsInfoVerified,
+                    m.CreatedAt,
+                    BirthYear = m.BirthDateSolar.HasValue ? (int?)m.BirthDateSolar.Value.Year : m.BirthLunarYear,
+                    m.BirthMonth,
+                    m.BirthDay,
+                    DeathYear = m.DeathDateSolar.HasValue ? (int?)m.DeathDateSolar.Value.Year : m.DeathLunarYear,
+                    m.DeathMonth,
+                    m.DeathDay,
+                    m.DeathLunarMonth,
+                    m.DeathLunarDay,
+                    m.AvatarUrl
+                })
+                .ToListAsync();
+
+            var parentChild = await _context.ParentChildRelationships
+                .Where(r => r.FamilyTreeId == familyTreeId)
+                .Select(r => new { r.ParentId, r.ChildId })
+                .ToListAsync();
+
+            var spouses = await _context.SpouseRelationships
+                .Where(r => r.FamilyTreeId == familyTreeId)
+                .Select(r => new { r.HusbandId, r.WifeId })
+                .ToListAsync();
+
+            return Ok(new { treeName, members, parentChild, spouses });
+        }
+
         [HttpGet("tree-data")]
         [Authorize(Policy = "tree_view.view")]
         public async Task<IActionResult> GetTreeData()
@@ -110,7 +212,6 @@ namespace LacVietGenealogy.API.Controllers
                 .ToListAsync();
 
             var parentChildRels = await _context.ParentChildRelationships
-                .IgnoreQueryFilters()
                 .Where(r => r.FamilyTreeId == familyTreeId)
                 .Select(r => new
                 {
@@ -123,7 +224,6 @@ namespace LacVietGenealogy.API.Controllers
                 .ToListAsync();
 
             var spouseRels = await _context.SpouseRelationships
-                .IgnoreQueryFilters()
                 .Where(r => r.FamilyTreeId == familyTreeId)
                 .Select(r => new
                 {
@@ -138,6 +238,292 @@ namespace LacVietGenealogy.API.Controllers
             var relationships = parentChildRels.Cast<object>().Concat(spouseRels).ToList();
 
             return Ok(new { members, relationships });
+        }
+
+        [HttpGet("builder-data")]
+        [Authorize(Policy = "member_list.view")]
+        public async Task<IActionResult> GetBuilderData()
+        {
+            var familyTreeId = _familyTreeService.FamilyTreeId;
+
+            var members = await _context.Members
+                .Where(member => member.FamilyTreeId == familyTreeId)
+                .Select(member => new
+                {
+                    member.Id,
+                    member.FullName,
+                    member.TabooName,
+                    member.CourtesyName,
+                    member.OtherNames,
+                    member.Gender,
+                    member.GenerationLevel,
+                    member.BirthOrder,
+                    member.IsInLaw,
+                    BirthYear = member.BirthDateSolar.HasValue ? (int?)member.BirthDateSolar.Value.Year : null,
+                    member.BirthMonth,
+                    member.BirthDay,
+                    DeathYear = member.DeathDateSolar.HasValue ? (int?)member.DeathDateSolar.Value.Year : null,
+                    member.DeathMonth,
+                    member.DeathDay,
+                    member.BirthDateLunar,
+                    member.BirthLunarYear,
+                    member.BirthLunarMonth,
+                    member.BirthLunarDay,
+                    member.DeathDateLunar,
+                    member.DeathLunarYear,
+                    member.DeathLunarMonth,
+                    member.DeathLunarDay,
+                    member.IsAlive,
+                    member.AvatarUrl,
+                    member.Biography,
+                    member.Note,
+                    member.PhoneNumber,
+                    member.Occupation,
+                    member.CurrentResidence
+                })
+                .ToListAsync();
+
+            var parentChildRelationships = await _context.ParentChildRelationships
+                .Where(relation => relation.FamilyTreeId == familyTreeId)
+                .Select(relation => new
+                {
+                    id = relation.Id,
+                    type = relation.RelationshipType == 1 ? "adopted_child" : "biological_child",
+                    parentId = relation.ParentId,
+                    childId = relation.ChildId,
+                    order = relation.ChildOrder
+                })
+                .ToListAsync();
+
+            var spouseRelationships = await _context.SpouseRelationships
+                .Where(relation => relation.FamilyTreeId == familyTreeId)
+                .Select(relation => new
+                {
+                    id = relation.Id,
+                    type = "spouse",
+                    personAId = relation.HusbandId,
+                    personBId = relation.WifeId,
+                    order = relation.MarriageOrder
+                })
+                .ToListAsync();
+
+            return Ok(new
+            {
+                members,
+                relationships = parentChildRelationships
+                    .Cast<object>()
+                    .Concat(spouseRelationships)
+            });
+        }
+
+        /// <summary>
+        /// Danh sách phân trang cho trang xây dựng phả hệ: sắp theo đời, thứ tự sinh, tên.
+        /// Mỗi dòng kèm danh sách con để xổ xuống không cần gọi thêm. Có focusId thì trả đúng trang chứa người đó.
+        /// </summary>
+        [HttpGet("builder-list")]
+        [Authorize(Policy = "member_list.view")]
+        public async Task<IActionResult> GetBuilderList(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null,
+            [FromQuery] int? gender = null,
+            [FromQuery] string? status = null,
+            [FromQuery] Guid? focusId = null)
+        {
+            var familyTreeId = _familyTreeService.FamilyTreeId;
+            pageSize = Math.Clamp(pageSize, 5, 100);
+            page = Math.Max(1, page);
+
+            var totalAll = await _context.Members.CountAsync(m => m.FamilyTreeId == familyTreeId);
+
+            var query = _context.Members.Where(m => m.FamilyTreeId == familyTreeId);
+            var term = search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                query = query.Where(m => m.FullName.Contains(term)
+                    || (m.TabooName != null && m.TabooName.Contains(term))
+                    || (m.CourtesyName != null && m.CourtesyName.Contains(term))
+                    || (m.OtherNames != null && m.OtherNames.Contains(term)));
+            }
+            if (gender.HasValue) query = query.Where(m => m.Gender == gender.Value);
+            if (status == "alive") query = query.Where(m => m.IsAlive);
+            else if (status == "deceased") query = query.Where(m => !m.IsAlive);
+
+            var ordered = query
+                .OrderBy(m => m.GenerationLevel)
+                .ThenBy(m => m.BirthOrder == null)
+                .ThenBy(m => m.BirthOrder)
+                .ThenBy(m => m.FullName)
+                .ThenBy(m => m.Id);
+
+            var total = await query.CountAsync();
+
+            // Người mặc định khi chưa chọn ai: người đầu tiên của đời đầu (theo toàn bộ phả hệ).
+            var defaultFocusId = await _context.Members
+                .Where(m => m.FamilyTreeId == familyTreeId)
+                .OrderBy(m => m.GenerationLevel)
+                .ThenBy(m => m.BirthOrder == null)
+                .ThenBy(m => m.BirthOrder)
+                .ThenBy(m => m.FullName)
+                .Select(m => (Guid?)m.Id)
+                .FirstOrDefaultAsync();
+
+            var focusFound = false;
+            if (focusId.HasValue)
+            {
+                // Chỉ lấy Id đã sắp thứ tự để tìm vị trí, không tải cả hồ sơ.
+                var ids = await ordered.Select(m => m.Id).ToListAsync();
+                var index = ids.IndexOf(focusId.Value);
+                if (index >= 0)
+                {
+                    page = index / pageSize + 1;
+                    focusFound = true;
+                }
+            }
+
+            var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            page = Math.Min(page, totalPages);
+
+            var items = await ordered
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(m => new
+                {
+                    m.Id,
+                    m.FullName,
+                    m.Gender,
+                    m.GenerationLevel,
+                    m.BirthOrder,
+                    m.IsAlive
+                })
+                .ToListAsync();
+
+            var itemIds = items.Select(i => i.Id).ToList();
+            var childRows = await _context.ParentChildRelationships
+                .Where(r => r.FamilyTreeId == familyTreeId && itemIds.Contains(r.ParentId))
+                .Join(_context.Members, r => r.ChildId, c => c.Id, (r, c) => new
+                {
+                    r.ParentId,
+                    relationId = r.Id,
+                    c.Id,
+                    c.FullName,
+                    c.Gender,
+                    c.GenerationLevel,
+                    c.BirthOrder,
+                    c.IsAlive
+                })
+                .ToListAsync();
+
+            var childrenByParent = childRows
+                .GroupBy(r => r.ParentId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderBy(c => c.BirthOrder == null).ThenBy(c => c.BirthOrder).ThenBy(c => c.FullName)
+                        .Select(c => new { c.relationId, c.Id, c.FullName, c.Gender, c.GenerationLevel, c.IsAlive })
+                        .ToList());
+
+            return Ok(new
+            {
+                items = items.Select(i => new
+                {
+                    i.Id,
+                    i.FullName,
+                    i.Gender,
+                    i.GenerationLevel,
+                    i.BirthOrder,
+                    i.IsAlive,
+                    children = childrenByParent.TryGetValue(i.Id, out var kids) ? (object)kids : Array.Empty<object>()
+                }),
+                total,
+                totalAll,
+                page,
+                pageSize,
+                focusFound,
+                defaultFocusId
+            });
+        }
+
+        /// <summary>
+        /// Hồ sơ đầy đủ của một thành viên cùng cha mẹ, vợ/chồng, con cái và các quan hệ trực tiếp của người đó.
+        /// </summary>
+        [HttpGet("builder-focus/{id:guid}")]
+        [Authorize(Policy = "member_list.view")]
+        public async Task<IActionResult> GetBuilderFocus(Guid id)
+        {
+            var familyTreeId = _familyTreeService.FamilyTreeId;
+
+            var parentChild = await _context.ParentChildRelationships
+                .Where(r => r.FamilyTreeId == familyTreeId && (r.ParentId == id || r.ChildId == id))
+                .Select(r => new
+                {
+                    id = r.Id,
+                    type = r.RelationshipType == 1 ? "adopted_child" : "biological_child",
+                    parentId = r.ParentId,
+                    childId = r.ChildId,
+                    order = r.ChildOrder
+                })
+                .ToListAsync();
+
+            var spouses = await _context.SpouseRelationships
+                .Where(r => r.FamilyTreeId == familyTreeId && (r.HusbandId == id || r.WifeId == id))
+                .Select(r => new
+                {
+                    id = r.Id,
+                    type = "spouse",
+                    personAId = r.HusbandId,
+                    personBId = r.WifeId,
+                    order = r.MarriageOrder
+                })
+                .ToListAsync();
+
+            var memberIds = new HashSet<Guid> { id };
+            foreach (var r in parentChild) { memberIds.Add(r.parentId); memberIds.Add(r.childId); }
+            foreach (var r in spouses) { memberIds.Add(r.personAId); memberIds.Add(r.personBId); }
+
+            var members = await _context.Members
+                .Where(m => m.FamilyTreeId == familyTreeId && memberIds.Contains(m.Id))
+                .Select(member => new
+                {
+                    member.Id,
+                    member.FullName,
+                    member.TabooName,
+                    member.CourtesyName,
+                    member.OtherNames,
+                    member.Gender,
+                    member.GenerationLevel,
+                    member.BirthOrder,
+                    member.IsInLaw,
+                    BirthYear = member.BirthDateSolar.HasValue ? (int?)member.BirthDateSolar.Value.Year : null,
+                    member.BirthMonth,
+                    member.BirthDay,
+                    DeathYear = member.DeathDateSolar.HasValue ? (int?)member.DeathDateSolar.Value.Year : null,
+                    member.DeathMonth,
+                    member.DeathDay,
+                    member.BirthDateLunar,
+                    member.BirthLunarYear,
+                    member.BirthLunarMonth,
+                    member.BirthLunarDay,
+                    member.DeathDateLunar,
+                    member.DeathLunarYear,
+                    member.DeathLunarMonth,
+                    member.DeathLunarDay,
+                    member.IsAlive,
+                    member.AvatarUrl,
+                    member.Biography,
+                    member.Note,
+                    member.PhoneNumber,
+                    member.Occupation,
+                    member.CurrentResidence
+                })
+                .ToListAsync();
+
+            if (!members.Any(m => m.Id == id)) return NotFound(new { message = "Không tìm thấy thành viên." });
+
+            return Ok(new
+            {
+                members,
+                relationships = parentChild.Cast<object>().Concat(spouses)
+            });
         }
 
         public class CreateMemberRequest
@@ -164,6 +550,7 @@ namespace LacVietGenealogy.API.Controllers
             public bool IsAlive { get; set; } = true;
             public int? BirthOrder { get; set; }
             public bool IsInLaw { get; set; }
+            public bool IsInfoVerified { get; set; }
             public string? Biography { get; set; }
             public string? Note { get; set; }
             public string? PhoneNumber { get; set; }
@@ -204,6 +591,8 @@ namespace LacVietGenealogy.API.Controllers
                 GenerationLevel = request.GenerationLevel,
                 BirthOrder = request.BirthOrder,
                 IsInLaw = request.IsInLaw,
+                IsInfoVerified = request.IsInfoVerified,
+                CreatedAt = DateTime.UtcNow,
                 IsAlive = request.IsAlive,
                 Biography = request.Biography,
                 BirthDateSolar = CreateDate(request.BirthYear, request.BirthMonth, request.BirthDay),
@@ -256,9 +645,9 @@ namespace LacVietGenealogy.API.Controllers
                 var spouse = await _context.Members.FindAsync(request.SpouseId.Value);
                 if (spouse != null)
                 {
-                    var (husbandId, wifeId) = request.Gender == 0
-                        ? (member.Id, request.SpouseId.Value)
-                        : (request.SpouseId.Value, member.Id);
+                    var (husbandId, wifeId) = member.Gender == 0
+                        ? (member.Id, spouse.Id)
+                        : (spouse.Id, member.Id);
 
                     _context.SpouseRelationships.Add(new SpouseRelationship
                     {
@@ -279,6 +668,9 @@ namespace LacVietGenealogy.API.Controllers
         {
             var member = await _context.Members.FindAsync(id);
             if (member == null) return NotFound();
+            if (request.IsAlive && await _context.DeceasedProfiles.AnyAsync(profile =>
+                    profile.MemberId == id && profile.DeletedAt == null))
+                return BadRequest(new { message = "Thành viên đang có hồ sơ mộ phần. Hãy lưu trữ hồ sơ trước khi chuyển trạng thái còn sống." });
 
             var validationError = ValidateMemberRequest(request);
             if (validationError != null)
@@ -292,6 +684,7 @@ namespace LacVietGenealogy.API.Controllers
             member.GenerationLevel = request.GenerationLevel;
             member.BirthOrder = request.BirthOrder;
             member.IsInLaw = request.IsInLaw;
+            member.IsInfoVerified = request.IsInfoVerified;
             member.IsAlive = request.IsAlive;
             member.Biography = request.Biography;
             member.BirthDateSolar = CreateDate(request.BirthYear, request.BirthMonth, request.BirthDay);
@@ -411,6 +804,8 @@ namespace LacVietGenealogy.API.Controllers
         {
             var member = await _context.Members.FindAsync(id);
             if (member == null) return NotFound();
+            if (await _context.DeceasedProfiles.AnyAsync(profile => profile.MemberId == id))
+                return Conflict(new { message = "Thành viên đang có hồ sơ mộ phần (kể cả hồ sơ đã lưu trữ). Hãy giữ lại thành viên để bảo toàn hồ sơ và quan hệ gia phả." });
 
             _context.Members.Remove(member);
             await _context.SaveChangesAsync();
@@ -420,7 +815,7 @@ namespace LacVietGenealogy.API.Controllers
         [HttpPost("{id}/avatar")]
         [Authorize(Policy = "member_list.edit")]
         [RequestSizeLimit(5 * 1024 * 1024)]
-        public async Task<IActionResult> UploadAvatar(Guid id, IFormFile file, IWebHostEnvironment environment)
+        public async Task<IActionResult> UploadAvatar(Guid id, IFormFile file, [FromServices] IFileStorage storage)
         {
             var familyTreeId = _familyTreeService.FamilyTreeId;
             var member = await _context.Members.FirstOrDefaultAsync(item => item.Id == id && item.FamilyTreeId == familyTreeId);
@@ -433,12 +828,9 @@ namespace LacVietGenealogy.API.Controllers
 
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
             var relativeFolder = Path.Combine("uploads", "avatars", familyTreeId.ToString());
-            var absoluteFolder = Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), relativeFolder);
-            Directory.CreateDirectory(absoluteFolder);
             var fileName = $"{id}{extension}";
-            var absolutePath = Path.Combine(absoluteFolder, fileName);
-            await using (var stream = System.IO.File.Create(absolutePath))
-                await file.CopyToAsync(stream);
+            await using (var stream = file.OpenReadStream())
+                await storage.SaveAsync($"{relativeFolder.Replace('\\', '/')}/{fileName}", stream, file.ContentType, HttpContext.RequestAborted);
 
             member.AvatarUrl = $"/{relativeFolder.Replace('\\', '/')}/{fileName}";
             await _context.SaveChangesAsync();
@@ -452,25 +844,21 @@ namespace LacVietGenealogy.API.Controllers
         {
             var familyTreeId = _familyTreeService.FamilyTreeId;
 
-            if (fromId == toId)
-                return Ok(new { aCallsB = "Chính mình", bCallsA = "Chính mình", description = "Cùng một người" });
-
-            // Lấy dữ liệu thô
             var members = await _context.Members
                 .Where(m => m.FamilyTreeId == familyTreeId)
                 .ToListAsync();
 
+            if (!members.Any(member => member.Id == fromId) || !members.Any(member => member.Id == toId))
+                return BadRequest(new { message = "Một hoặc cả hai thành viên không thuộc cây gia phả hiện tại." });
+
             var parentChildRels = await _context.ParentChildRelationships
-                .IgnoreQueryFilters()
                 .Where(r => r.FamilyTreeId == familyTreeId)
                 .ToListAsync();
 
             var spouseRels = await _context.SpouseRelationships
-                .IgnoreQueryFilters()
                 .Where(r => r.FamilyTreeId == familyTreeId)
                 .ToListAsync();
 
-            // Tính danh xưng bằng thuật toán BFS tìm LCA
             var result = KinshipCalculator.Calculate(fromId, toId, members, parentChildRels, spouseRels);
             return Ok(result);
         }
